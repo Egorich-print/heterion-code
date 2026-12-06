@@ -1,0 +1,15 @@
+[package]
+name = "hc-gpui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "hc-gpui"
+path = "src/main.rs"
+
+[dependencies]
+hc-protocol = { path = "../hc-protocol" }
+hc-core = { path = "../hc-core" }
+gpui.workspace = true
+anyhow.workspace = true
