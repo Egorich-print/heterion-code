@@ -3,6 +3,9 @@ resolver = "2"
 members = [
     "crates/hc-protocol",
     "crates/hc-core",
+    "crates/hc-policy",
+    "crates/hc-tools",
+    "crates/hc-provider",
     "crates/hc-gpui",
 ]
 
@@ -15,6 +18,8 @@ rust-version = "1.100"
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-thiserror = "2"
+tokio = { version = "1", features = ["rt", "macros", "time", "sync", "process", "io-util"] }
+async-channel = "2"
+tempfile = "3"
 gpui = "0.2.2"
 anyhow = "1"

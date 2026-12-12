@@ -7,7 +7,7 @@
 use serde::{Deserialize, Serialize};
 
 /// Версия протокола. Меняется только вместе с ломающим изменением формы.
-pub const PROTOCOL_VERSION: u32 = 1;
+pub const PROTOCOL_VERSION: u32 = 2;
 
 /// Что фронт может попросить у ядра.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -27,16 +27,41 @@ pub enum Op {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "event", rename_all = "snake_case")]
 pub enum Event {
-    TurnStarted { turn: u64 },
+    TurnStarted {
+        turn: u64,
+    },
     /// Порция текста от провайдера.
-    Token { text: String },
+    Token {
+        text: String,
+    },
     /// Модель попросила инструмент. `args` — уже разобранный JSON.
-    ToolCall { call_id: u64, name: String, args: serde_json::Value },
+    ToolCall {
+        call_id: u64,
+        name: String,
+        args: serde_json::Value,
+    },
     /// Инструмент запрещён политикой: это данные для модели, а не падение.
-    ToolDenied { call_id: u64, reason: String },
-    ToolResult { call_id: u64, ok: bool, preview: String },
-    TurnFinished { turn: u64, reason: FinishReason },
-    Error { message: String },
+    ToolDenied {
+        call_id: u64,
+        reason: String,
+        hint: String,
+    },
+    /// Только это событие требует Op::Approve для указанного вызова.
+    ApprovalRequested {
+        call_id: u64,
+    },
+    ToolResult {
+        call_id: u64,
+        ok: bool,
+        preview: String,
+    },
+    TurnFinished {
+        turn: u64,
+        reason: FinishReason,
+    },
+    Error {
+        message: String,
+    },
 }
 
 /// Почему закончился ход.
@@ -59,7 +84,10 @@ mod tests {
 
     #[test]
     fn op_roundtrips_through_json() {
-        let op = Op::Approve { call_id: 7, allow: false };
+        let op = Op::Approve {
+            call_id: 7,
+            allow: false,
+        };
         let json = serde_json::to_string(&op).unwrap();
         assert!(json.contains("\"op\":\"approve\""), "tag missing: {json}");
         let back: Op = serde_json::from_str(&json).unwrap();
@@ -78,7 +106,25 @@ mod tests {
     }
 
     #[test]
+    fn approval_and_denial_roundtrip() {
+        for event in [
+            Event::ApprovalRequested { call_id: 3 },
+            Event::ToolDenied {
+                call_id: 3,
+                reason: "denied".into(),
+                hint: "ask user".into(),
+            },
+        ] {
+            let json = serde_json::to_string(&event).unwrap();
+            assert_eq!(serde_json::from_str::<Event>(&json).unwrap(), event);
+        }
+    }
+
+    #[test]
     fn protocol_version_is_pinned() {
-        assert_eq!(PROTOCOL_VERSION, 1, "bump only with a breaking shape change");
+        assert_eq!(
+            PROTOCOL_VERSION, 2,
+            "bump only with a breaking shape change"
+        );
     }
 }
