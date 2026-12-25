@@ -21,7 +21,10 @@ impl Default for SleepInhibitor {
 
 impl SleepInhibitor {
     pub fn new() -> Self {
-        Self { child: None, note: "сон разрешён".into() }
+        Self {
+            child: None,
+            note: "сон разрешён".into(),
+        }
     }
 
     pub fn is_active(&self) -> bool {
@@ -34,10 +37,8 @@ impl SleepInhibitor {
 
     /// Переключает состояние; возвращает новое «активен».
     pub fn toggle(&mut self) -> bool {
-        if let Some(mut child) = self.child.take() {
-            let _ = child.kill();
-            let _ = child.wait();
-            self.note = "сон разрешён".into();
+        if self.is_active() {
+            self.stop();
             return false;
         }
         match Command::new(CAFFEINATE).arg("-di").spawn() {
@@ -62,7 +63,8 @@ impl SleepInhibitor {
         }
     }
 
-    pub fn pid(&self) -> Option<u32> {
+    #[cfg(test)]
+    fn pid(&self) -> Option<u32> {
         self.child.as_ref().map(|c| c.id())
     }
 }
@@ -82,7 +84,9 @@ mod tests {
         Command::new("/bin/ps")
             .args(["-p", &pid.to_string()])
             .output()
-            .map(|o| o.status.success() && String::from_utf8_lossy(&o.stdout).contains(&pid.to_string()))
+            .map(|o| {
+                o.status.success() && String::from_utf8_lossy(&o.stdout).contains(&pid.to_string())
+            })
             .unwrap_or(false)
     }
 
@@ -97,7 +101,10 @@ mod tests {
 
         assert!(!inh.toggle(), "второе переключение должно выключить");
         // после kill+wait его быть не должно
-        assert!(!alive(pid), "caffeinate должен быть убит, а не оставлен висеть");
+        assert!(
+            !alive(pid),
+            "caffeinate должен быть убит, а не оставлен висеть"
+        );
         assert_eq!(inh.note(), "сон разрешён");
     }
 

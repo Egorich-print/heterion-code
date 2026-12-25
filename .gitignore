@@ -2,3 +2,7 @@
 /target/
 # артефакты измерений
 *.log
+# Finder
+.DS_Store
+# локальная рабочая папка сессии агента
+/Heterion Code/
