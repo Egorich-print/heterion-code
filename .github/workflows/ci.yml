@@ -15,7 +15,9 @@ concurrency:
 
 jobs:
   check:
-    runs-on: macos-15
+    # Standard macOS-15 arm64 pool is saturated (jobs time out in queue after
+    # 15m without a runner); macos-14 image is retired. x64 pool has capacity.
+    runs-on: macos-15-intel
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
